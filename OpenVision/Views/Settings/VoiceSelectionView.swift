@@ -172,7 +172,7 @@ struct VoiceSelectionView: View {
            let voice = AVSpeechSynthesisVoice(identifier: identifier) {
             utterance.voice = voice
         } else {
-            utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+            utterance.voice = AVSpeechSynthesisVoice(language: "fr-FR")
         }
 
         let synthesizer = AVSpeechSynthesizer()
