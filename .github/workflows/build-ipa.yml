@@ -8,6 +8,9 @@ permissions:
 
 env:
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  APPLE_TEAM_ID: Z3Z4SRR6RC
+  META_APP_ID: "1207608708285480"
+  BUNDLE_ID: com.oxyo.openvision
 
 jobs:
   build:
@@ -40,18 +43,68 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY= \
             DEVELOPMENT_TEAM= \
-            PRODUCT_BUNDLE_IDENTIFIER=com.oxyo.openvision
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID"
+
+      - name: Configure Meta SDK
+        env:
+          META_CLIENT_TOKEN: ${{ secrets.META_CLIENT_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import plistlib
+
+          path = "DerivedData/Build/Products/Release-iphoneos/OpenVision.app/Info.plist"
+
+          app_id = os.environ["META_APP_ID"]
+          team_id = os.environ["APPLE_TEAM_ID"]
+          bundle_id = os.environ["BUNDLE_ID"]
+          token = os.environ["META_CLIENT_TOKEN"].strip()
+
+          if not token:
+              raise SystemExit("Missing META_CLIENT_TOKEN secret")
+
+          if not token.startswith("AR|"):
+              token = f"AR|{app_id}|{token}"
+
+          if not token.startswith(f"AR|{app_id}|"):
+              raise SystemExit("Invalid Meta Client Token")
+
+          with open(path, "rb") as f:
+              plist = plistlib.load(f)
+
+          plist["MWDAT"] = {
+              "AppLinkURLScheme": "openvision://",
+              "MetaAppID": app_id,
+              "ClientToken": token,
+              "TeamID": team_id
+          }
+
+          plist["CFBundleURLTypes"][0]["CFBundleURLName"] = (
+              f"{bundle_id}.{team_id}"
+          )
+
+          with open(path, "wb") as f:
+              plistlib.dump(plist, f)
+
+          print("Meta SDK configuration OK")
+          PY
 
       - name: Create IPA
         run: |
           mkdir -p Payload
-          cp -R DerivedData/Build/Products/Release-iphoneos/OpenVision.app Payload/
+
+          cp -R \
+            DerivedData/Build/Products/Release-iphoneos/OpenVision.app \
+            Payload/
+
+          chmod -R u+rwX Payload
+
           zip -qry OpenVision.ipa Payload
 
       - name: Upload IPA
         uses: actions/upload-artifact@v7
         with:
-          name: OpenVision-IPA
+          name: OpenVision-FR
           path: OpenVision.ipa
           retention-days: 1
 
