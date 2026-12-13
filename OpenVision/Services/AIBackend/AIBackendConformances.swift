@@ -119,22 +119,54 @@ extension AppleFoundationService: AIBackend {
 
 extension GeminiLiveService: AIBackend {
     var backendType: AIBackendType { .geminiLive }
+    var supportsImageInput: Bool { true }
 
-    /// Gemini Live is a streaming session: replies arrive via onOutputTranscription /
-    /// onTurnComplete (wired by the voice agent), not a whole-message callback — so the
-    /// request/response callbacks are intentionally inert here.
-    var onAgentMessage: ((String) -> Void)? {
-        get { nil }
-        set {}
-    }
-    var onProcessingChanged: ((Bool) -> Void)? {
-        get { nil }
-        set {}
-    }
-
-    /// Video frames stream continuously in live mode; a "message" is just a text turn.
     func sendMessage(_ text: String, imageData: Data?) async throws {
-        try await sendText(text)
+        let key = SettingsManager.shared.settings.geminiAPIKey
+        guard !key.isEmpty else {
+            throw AIBackendError.notConfigured
+        }
+
+        NativeToolContext.shared.set(text)
+
+        onProcessingChanged?(true)
+        defer { onProcessingChanged?(false) }
+
+        NSLog("[OV-FR] Gemini: requesting response")
+
+        let url = URL(string:
+            "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+        )!
+
+        let reply = try await CloudChat.chatCompletionsReply(
+            text: text,
+            imageData: imageData,
+            model: Constants.GeminiLive.textModelName,
+            label: "Gemini",
+            maxTokens: nil
+        ) { body in
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.setValue(
+                "application/json",
+                forHTTPHeaderField: "Content-Type"
+            )
+            request.setValue(
+                "Bearer " + key,
+                forHTTPHeaderField: "Authorization"
+            )
+            request.httpBody = body
+            request.timeoutInterval = 60
+            return try await CloudChat.dataWithRetry(for: request)
+        }
+
+        guard !Task.isCancelled else { return }
+
+        NSLog("[OV-FR] Gemini: response received")
+        ConversationContext.shared.record(
+            user: text, assistant: reply
+        )
+        onAgentMessage?(reply)
     }
 
     /// The Live socket is for audio, so one-off text goes to the regular REST API with the same key.

@@ -10,6 +10,8 @@ enum MeetingNotesLogic {
 
     /// Phrases that start meeting notes. Deliberately not "take a note", which saves a quick note.
     static let startPhrases = [
+        "prends des notes", "commence à prendre des notes",
+        "enregistre la réunion", "transcris la réunion",
         "start taking notes", "start meeting notes", "take meeting notes", "start note taking",
         "start the meeting notes", "take notes for this meeting", "take notes of this meeting",
         "record this meeting", "record the meeting", "transcribe this meeting", "transcribe the meeting",
@@ -22,6 +24,8 @@ enum MeetingNotesLogic {
     /// Phrases that start a fresh conversation. Longer variants come first so the whole
     /// utterance can be checked without leaving a shorter phrase's prefix behind.
     static let newConversationPhrases = [
+        "nouvelle conversation", "change de sujet",
+        "recommence la conversation",
         "let's change subject", "change the subject", "change subject",
         "let's start a new conversation", "start a new conversation", "start new conversation", "new conversation",
         "let's start a new topic", "start a new topic", "start new topic", "new topic",
@@ -32,6 +36,8 @@ enum MeetingNotesLogic {
 
     /// Phrases that end meeting notes, heard in the meeting transcript itself.
     static let stopPhrases = [
+        "arrête de prendre des notes",
+        "arrête la transcription", "arrête les notes",
         "stop taking notes", "stop the notes", "stop meeting notes", "stop the meeting notes",
         "stop note taking", "end meeting notes", "end the meeting notes", "finish taking notes",
         "stop transcribing", "stop recording the meeting", "end the meeting recording",

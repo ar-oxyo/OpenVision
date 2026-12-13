@@ -14,7 +14,8 @@ struct VoiceSettingsView: View {
 
     private var selectedVoiceName: String {
         guard let identifier = settingsManager.settings.selectedVoiceIdentifier,
-              let voice = AVSpeechSynthesisVoice(identifier: identifier) else {
+              let voice = AVSpeechSynthesisVoice(identifier: identifier),
+              voice.language.hasPrefix("fr") else {
             return "System Default"
         }
         return voice.name

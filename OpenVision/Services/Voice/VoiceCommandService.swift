@@ -310,7 +310,7 @@ final class VoiceCommandService: ObservableObject {
     private func configureRecognitionRequest(_ request: SFSpeechAudioBufferRecognitionRequest) {
         request.shouldReportPartialResults = true
         request.taskHint = .search
-        var phrases = ["Ok Vision", "Okay Vision", "Hey Vision", "Vision"]
+        var phrases = ["Ok Vision", "Okay Vision", "Hey Vision", "Vision", "Salut Vision", "Bonjour Vision"]
         if !wakeWord.isEmpty { phrases.insert(wakeWord, at: 0) }
         request.contextualStrings = phrases
     }
@@ -655,7 +655,7 @@ final class VoiceCommandService: ObservableObject {
         guard detectWakeWord(in: text, bypassCooldown: true) else { return false }
         let lower = text.lowercased()
         if lower.contains("video") || lower.contains("stream") { return false }
-        let stopWords = ["stop", "be quiet", "shut up", "silence", "quiet", "enough", "cancel"]
+        let stopWords = ["stop", "be quiet", "shut up", "silence", "quiet", "enough", "cancel", "arrête", "arrete", "tais-toi", "tais toi"]
         return stopWords.contains { lower.contains($0) }
     }
 

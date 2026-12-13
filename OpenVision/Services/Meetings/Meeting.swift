@@ -114,6 +114,7 @@ enum MeetingLanguage {
     static let options: [Option] = [
         Option(id: automatic, name: "Phone language"),
         Option(id: "en_IN", name: "English (India)"),
+        Option(id: "fr_FR", name: "Français (France)"),
         Option(id: "en_US", name: "English (US)"),
         Option(id: "en_GB", name: "English (UK)"),
         Option(id: "hi_IN", name: "हिन्दी Hindi"),

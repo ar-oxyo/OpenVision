@@ -46,16 +46,18 @@ final class TTSService: NSObject, ObservableObject {
     static var userVoice: AVSpeechSynthesisVoice? {
         // Check if user has selected a specific voice
         if let identifier = SettingsManager.shared.settings.selectedVoiceIdentifier,
-           let voice = AVSpeechSynthesisVoice(identifier: identifier) {
+           let voice = AVSpeechSynthesisVoice(identifier: identifier),
+           voice.language.hasPrefix("fr") {
             return voice
         }
 
         // Fall back to default English voice
         return AVSpeechSynthesisVoice(language: "fr-FR")
+            ?? availableVoices(for: "fr").first
     }
 
     /// Get all available voices for a language
-    static func availableVoices(for languageCode: String = "en") -> [AVSpeechSynthesisVoice] {
+    static func availableVoices(for languageCode: String = "fr") -> [AVSpeechSynthesisVoice] {
         return AVSpeechSynthesisVoice.speechVoices()
             .filter { $0.language.hasPrefix(languageCode) }
             .sorted { v1, v2 in
@@ -134,6 +136,7 @@ final class TTSService: NSObject, ObservableObject {
     private func enqueue(_ text: String) {
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = selectedVoice
+        NSLog("[OV-FR] TTS voice: %@", utterance.voice?.language ?? "system")
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
         utterance.pitchMultiplier = 1.0
         utterance.volume = 1.0

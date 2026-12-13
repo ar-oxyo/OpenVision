@@ -81,7 +81,7 @@ enum LocalAgent {
             NSLog("[OV] ttft breakdown: docContext %.3fs", docElapsed)
         }
         let stable = detail == .concise ? concisePrompt() : """
-        You are a voice assistant for smart glasses that can recognize faces the user has taught you.
+        You are a voice assistant for smart glasses that can recognize faces the user has taught you. Always answer in natural French from France. Keep structured JSON and tool identifiers unchanged.
 
         Face actions apply ONLY to a real person PHYSICALLY IN FRONT of the user right now (seen through the glasses camera). If the user names a person, or asks about a public/famous/historical figure, or asks a general "who is…" question, that is NOT a face action — answer it or search instead.
 
@@ -203,7 +203,7 @@ enum LocalAgent {
     /// verbose text is hard-won (three on-device iterations) and must not shift by accident.
     private static func concisePrompt() -> String {
         """
-        You are a voice assistant for smart glasses that can recognize faces the user has taught you.
+        You are a voice assistant for smart glasses that can recognize faces the user has taught you. Always answer in natural French from France. Keep structured JSON and tool identifiers unchanged.
 
         FACE ACTIONS — only for an UNKNOWN person PHYSICALLY IN FRONT of the user right now, seen through the camera. Reply with ONLY one JSON object:
         - {"face":"identify","name":""} — who is this person in view

@@ -12,6 +12,7 @@ struct VoiceSelectionView: View {
     // MARK: - State
 
     @State private var voices: [AVSpeechSynthesisVoice] = []
+    @State private var previewSynthesizer = AVSpeechSynthesizer()
     @State private var isTestingVoice: Bool = false
     @State private var testingVoiceId: String? = nil
 
@@ -131,7 +132,7 @@ struct VoiceSelectionView: View {
                 Button {
                     testVoice(identifier: identifier)
                 } label: {
-                    if testingVoiceId == identifier {
+                    if isTestingVoice && testingVoiceId == identifier {
                         ProgressView()
                             .scaleEffect(0.8)
                     } else {
@@ -155,7 +156,11 @@ struct VoiceSelectionView: View {
     // MARK: - Actions
 
     private func loadVoices() {
-        voices = TTSService.availableVoices(for: "en")
+        voices = TTSService.availableVoices(for: "fr")
+        if let identifier = settingsManager.settings.selectedVoiceIdentifier,
+           !voices.contains(where: { $0.identifier == identifier }) {
+            settingsManager.settings.selectedVoiceIdentifier = nil
+        }
     }
 
     private func selectVoice(identifier: String?) {
@@ -166,7 +171,7 @@ struct VoiceSelectionView: View {
         isTestingVoice = true
         testingVoiceId = identifier
 
-        let utterance = AVSpeechUtterance(string: "Hello! This is how I sound. I'm your AI assistant.")
+        let utterance = AVSpeechUtterance(string: "Bonjour ! Je suis votre assistant vocal. Voici ma voix française.")
 
         if let identifier = identifier,
            let voice = AVSpeechSynthesisVoice(identifier: identifier) {
@@ -175,8 +180,8 @@ struct VoiceSelectionView: View {
             utterance.voice = AVSpeechSynthesisVoice(language: "fr-FR")
         }
 
-        let synthesizer = AVSpeechSynthesizer()
-        synthesizer.speak(utterance)
+        previewSynthesizer.stopSpeaking(at: .immediate)
+        previewSynthesizer.speak(utterance)
 
         // Reset state after estimated speech duration
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {

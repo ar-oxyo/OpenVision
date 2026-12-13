@@ -328,12 +328,9 @@ final class VoiceAgentViewModel: ObservableObject {
                     // On-device Apple model — text only; camera commands guide to a cloud backend.
 
                 case .geminiLive:
-                    try await GeminiLiveService.shared.connect()
-                    // Start glasses streaming for Gemini Live mode
-                    if glassesManager.isRegistered && !glassesManager.isStreaming {
-                        print("[VoiceAgent] Starting glasses stream for Gemini Live...")
-                        await glassesManager.startStreaming()
-                    }
+                    // Standard conversation uses HTTP + selected TTS.
+                    // Live WebSocket starts only in explicit video mode.
+                    break
 
                 case .localGemma:
                     // On-device Gemma: load the model (must be downloaded first).
@@ -923,7 +920,7 @@ final class VoiceAgentViewModel: ObservableObject {
         // as a stop command and killed the session mid-question.
         let commandWords = Set(lowerCommand.split(whereSeparator: { !$0.isLetter }).map(String.init))
         let stopSingleWords: Set<String> = ["stop", "quiet", "silence", "enough"]
-        let stopPhrases = ["be quiet", "shut up", "ok stop", "okay stop", "stop talking", "stop it"]
+        let stopPhrases = ["arrête de parler", "tais-toi", "tais toi", "be quiet", "shut up", "ok stop", "okay stop", "stop talking", "stop it"]
         let isStopCommand = (!commandWords.isDisjoint(with: stopSingleWords)
                              || stopPhrases.contains { lowerCommand.contains($0) })
                              && !lowerCommand.contains("video") && !lowerCommand.contains("stream")
@@ -949,15 +946,20 @@ final class VoiceAgentViewModel: ObservableObject {
         }
 
         // Check for live video mode commands
-        let startLiveKeywords = ["start video stream", "start live video", "start video", "start streaming",
+        let startLiveKeywords = ["démarre la vidéo", "demarre la video",
+                                 "lance la vidéo", "active la caméra",
+                                 "mode vidéo", "start video stream", "start live video", "start video", "start streaming",
                                  "enable video", "live mode", "go live", "video mode"]
 
         let isStartLiveCommand = startLiveKeywords.contains { lowerCommand.contains($0) }
         // Fuzzy stop match: any "video"/"stream" phrase with a stop-like word. Tolerates Apple STT
         // dropping the leading 's' ("stop video" → "top video"), which previously sailed past the
         // exact-keyword list and got sent to the model as a question instead of ending the mode.
-        let mentionsVideo = lowerCommand.contains("video") || lowerCommand.contains("stream")
-        let stopWords = ["stop", "top ", "end ", "exit", "disable", "close", "quit", "turn off"]
+        let mentionsVideo = lowerCommand.contains("video")
+            || lowerCommand.contains("vidéo")
+            || lowerCommand.contains("stream")
+            || lowerCommand.contains("caméra")
+        let stopWords = ["arrête", "arrete", "coupe", "désactive", "stop", "top ", "end ", "exit", "disable", "close", "quit", "turn off"]
         let isStopLiveCommand = mentionsVideo && stopWords.contains { lowerCommand.contains($0) }
 
         // Handle live video mode commands
@@ -974,7 +976,11 @@ final class VoiceAgentViewModel: ObservableObject {
         // this catches the bare "what do you see" style, which has no image source outside live
         // mode, and answers with guidance instead of poisoning the session.
         if !isLiveVideoMode, settingsManager.settings.aiBackend == .localGemma {
-            let visionPhrases = ["what do you see", "what am i looking at", "what are you looking at",
+            let visionPhrases = ["que vois-tu", "que vois tu",
+                                 "qu'est-ce que tu vois",
+                                 "qu’est-ce que tu vois",
+                                 "décris ce que tu vois",
+                                 "what do you see", "what am i looking at", "what are you looking at",
                                  "what's in front of me", "what is in front of me",
                                  "describe what you see", "describe the view", "describe the scene"]
             if visionPhrases.contains(where: { lowerCommand.contains($0) }),
@@ -1035,7 +1041,12 @@ final class VoiceAgentViewModel: ObservableObject {
 
         // Check if this is a vision-related command
         // Keywords for "take a photo" - capture and send to OpenClaw
-        let photoKeywords = ["take a photo", "take a picture", "take photo", "take picture",
+        let photoKeywords = ["prends une photo", "prendre une photo",
+                            "que vois-tu", "que vois tu",
+                            "qu'est-ce que tu vois",
+                            "qu’est-ce que tu vois",
+                            "décris ce que tu vois",
+                            "regarde ça", "take a photo", "take a picture", "take photo", "take picture",
                             "capture a photo", "capture photo", "snap a photo", "snap a picture",
                             "what do you see", "what are you looking at", "look at this",
                             "what's in front of me", "describe what you see", "what is this",
@@ -1066,7 +1077,9 @@ final class VoiceAgentViewModel: ObservableObject {
                 agentState = isSessionActive ? .listening : .idle
             }
         } catch {
-            errorMessage = "Failed to send command: \(error.localizedDescription)"
+            NSLog("[OV-FR] Backend error: %@", error.localizedDescription)
+            commandTurnActive = false
+            errorMessage = "Erreur IA : \(error.localizedDescription)"
             agentState = isSessionActive ? .listening : .idle
         }
     }
@@ -1790,6 +1803,7 @@ final class VoiceAgentViewModel: ObservableObject {
         // removing those mid-sentence mangled real questions ("what am I looking at right now"
         // → "what am I looking at"; "would you tell me which plant" → "tell me which plant").
         let triggers = [
+            "prends une photo", "prendre une photo",
             "take a picture of this", "take a photo of this", "take a picture", "take a photo",
             "take photo", "take picture", "capture a photo", "capture photo", "snap a photo",
             "snap a picture", "go ahead and take"
@@ -2434,6 +2448,7 @@ final class VoiceAgentViewModel: ObservableObject {
 
     /// Speak AI response via TTS
     private func speakResponse(_ text: String) {
+        NSLog("[OV-FR] Speaking response: %ld characters", text.count)
         guard !text.isEmpty else { return }
         recordAssistantReply(text)
         // Perceived latency ends here: the gap between this and speechEnd is the wearer's wait.

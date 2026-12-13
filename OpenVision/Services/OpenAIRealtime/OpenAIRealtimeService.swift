@@ -240,7 +240,7 @@ final class OpenAIRealtimeService: ObservableObject, LiveVideoService {
 
     private func buildSystemPrompt() -> String {
         var prompt = """
-        You are a helpful AI assistant integrated with smart glasses. You can see what the user sees through their glasses camera.
+        You are a helpful AI assistant integrated with smart glasses. Always answer in natural French from France. Keep structured JSON and tool identifiers unchanged. You can see what the user sees through their glasses camera.
 
         Keep responses concise and conversational - the user is wearing glasses and expects quick, natural interactions.
 

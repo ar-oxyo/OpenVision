@@ -54,6 +54,8 @@ final class GeminiLiveService: ObservableObject {
     // MARK: - Callbacks
 
     var onTextReceived: ((String) -> Void)?
+    var onAgentMessage: ((String) -> Void)?
+    var onProcessingChanged: ((Bool) -> Void)?
     var onAudioReceived: ((Data) -> Void)?
     var onTurnComplete: (() -> Void)?
     var onInputTranscription: ((String, Bool) -> Void)?
@@ -238,7 +240,7 @@ final class GeminiLiveService: ObservableObject {
     private func buildSystemPrompt() -> String {
         let now = ISO8601DateFormatter.string(from: Date(), timeZone: .current, formatOptions: [.withInternetDateTime])
         var prompt = """
-        You are a helpful AI assistant integrated with smart glasses. You can see what the user sees through their glasses camera.
+        You are a helpful AI assistant integrated with smart glasses. Always answer in natural French from France. Keep structured JSON and tool identifiers unchanged. You can see what the user sees through their glasses camera.
 
         Keep responses concise and conversational - the user is wearing glasses and expects quick, natural interactions.
 
@@ -465,6 +467,10 @@ final class GeminiLiveService: ObservableObject {
 
     /// Handle server content
     private func handleServerContent(_ content: [String: Any]) {
+        if let output = content["outputTranscription"] as? [String: Any],
+           let text = output["text"] as? String {
+            onOutputTranscription?(text)
+        }
         if let inputTranscription = content["inputTranscription"] as? [String: Any] {
             handleInputTranscription(inputTranscription)
         }
